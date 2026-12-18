@@ -17,14 +17,20 @@ Three things made that worse than it needed to be:
   construction, so the ``try``/``except`` in ``get_embedding_function()`` never
   sees it, and Chroma's own default is the same class — there is nothing to fall
   back to.
-* Nothing caught it for three nights. The per-pull-request suite had no coverage
-  of the embedding path at all, so six required checks stayed green while the
-  nightly failed.
+* Nothing caught the release for three nights. Not for want of coverage —
+  ``tests/test_engine_performance_paths.py::TestQueryResponsePayload`` exercises
+  the embedding path and fails on exactly this. But ``ci.yml`` runs on push and
+  pull request only, and ``main`` had not been pushed to since 2026-12-12, three
+  days before 1.0.0 shipped. The scheduled jobs were the only ones running.
 
-This closes that last gap, and deliberately does it the cheap way. Actually
-embedding a document would download an ~80 MB ONNX model on first use, which is
-not something to put in front of every pull request. Asserting that the methods
-chromadb calls still exist costs microseconds and catches the same break.
+So this file is not closing a coverage gap; it is a better signal for the same
+break. Three ``AttributeError``s surfacing from inside engine payload assertions
+tell you something is wrong; this tells you what, and what to do about it.
+
+It is deliberately the cheap check. Actually embedding a document would download
+an ~80 MB ONNX model on first use, which is not something to put in front of
+every pull request. Asserting that the methods chromadb calls still exist costs
+microseconds and catches the same break.
 
 If this fails, do not "fix" it by patching the assertion. Either tokenizers moved
 again, or chromadb was upgraded to a release built against the 1.x API — in which

@@ -185,11 +185,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   The code could not route around it: the failure is at call time rather than construction,
   so the `try`/`except` in `get_embedding_function()` never sees it, and Chroma's own
   default is the same class — there was nothing to fall back to.
-- **The embedding path had no per-PR coverage at all**, which is why six required checks
-  stayed green for three nights. `tests/test_embedding_dependency_contract.py` now asserts
-  that the two methods chromadb calls still exist on `tokenizers.Tokenizer`. Deliberately
-  the cheap check rather than a real embedding — that would download an ~80 MB ONNX model
-  on first use — and verified to fail against 1.0.0 and pass against 0.23.3.
+- **A faster signal for the same class of break.**
+  `tests/test_embedding_dependency_contract.py` asserts that the two methods chromadb calls
+  still exist on `tokenizers.Tokenizer`, failing with a message that names the cap and what
+  to check. Deliberately the cheap check rather than a real embedding — that would download
+  an ~80 MB ONNX model on first use — and verified to fail against 1.0.0, pass against
+  0.23.3. The per-PR suite already covers the embedding path (three tests in
+  `tests/test_engine_performance_paths.py` fail on it), but only as three `AttributeError`s
+  surfacing from inside engine payload assertions; this says what actually broke. Nothing
+  caught the release for three nights because `ci.yml` runs on push and pull request only,
+  and `main` had not been pushed to since 2026-12-12 — three days before `tokenizers` 1.0.0
+  shipped. The scheduled jobs were the only ones running, which is exactly the arrangement
+  working as intended.
 - **Nightly dependency audit went red on an unchanged tree.** Four advisories were
   published against `orjson` 3.13.0 (PYSEC-2026-4403/4404/4405/4406: a `loads()` hash
   collision that can substitute one object key for another, a `loads()` use-after-free,
