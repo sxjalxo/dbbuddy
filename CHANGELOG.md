@@ -171,6 +171,25 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   queue that is never read hides the one entry that matters.
 
 ### Fixed
+- **Every embedding write started failing, and the nightly caught it three nights running
+  while the per-PR suite stayed green.** `tokenizers` 1.0.0 (2026-12-15) replaced
+  `Tokenizer.enable_truncation()` and `.enable_padding()` with `truncation`/`padding`
+  properties. chromadb's `ONNXMiniLM_L6_V2` — the embedding function the vector store holds
+  process-wide — still calls the removed methods, and declares `tokenizers>=0.13.2` with no
+  upper bound, so a fresh resolve took 1.0.0 and every write raised `AttributeError`. On an
+  unchanged tree the dogfood suites went from green to 39 EXECUTES findings per dataset.
+  chromadb 1.5.9 is the newest release and dates from May 2026, so there is nothing to
+  upgrade to; `requirements.txt` now caps `tokenizers>=0.13.2,<1.0`, its only upper bound,
+  with the reasons stated inline and a note to drop it when chromadb targets the 1.x API.
+
+  The code could not route around it: the failure is at call time rather than construction,
+  so the `try`/`except` in `get_embedding_function()` never sees it, and Chroma's own
+  default is the same class — there was nothing to fall back to.
+- **The embedding path had no per-PR coverage at all**, which is why six required checks
+  stayed green for three nights. `tests/test_embedding_dependency_contract.py` now asserts
+  that the two methods chromadb calls still exist on `tokenizers.Tokenizer`. Deliberately
+  the cheap check rather than a real embedding — that would download an ~80 MB ONNX model
+  on first use — and verified to fail against 1.0.0 and pass against 0.23.3.
 - **Nightly dependency audit went red on an unchanged tree.** Four advisories were
   published against `orjson` 3.13.0 (PYSEC-2026-4403/4404/4405/4406: a `loads()` hash
   collision that can substitute one object key for another, a `loads()` use-after-free,

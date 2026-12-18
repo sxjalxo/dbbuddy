@@ -116,6 +116,26 @@ chromadb>=0.4.24
 # Chroma pulls it in today; pinned here because the import is ours, not theirs.
 onnxruntime>=1.17.0
 
+# Capped, and the only upper bound in this file — so it needs its reasons stated.
+#
+# tokenizers 1.0.0 (2026-12-15) replaced `Tokenizer.enable_truncation()` and
+# `.enable_padding()` with `truncation`/`padding` properties. chromadb's
+# ONNXMiniLM_L6_V2 — the embedding function the vector store holds process-wide —
+# still calls the removed methods (onnx_mini_lm_l6_v2.py:213-214) while declaring
+# `tokenizers>=0.13.2` with no upper bound of its own. So a fresh resolve takes
+# 1.0.0 and every embedding write raises AttributeError. chromadb 1.5.9 is the
+# newest release and dates from May 2026; there is nothing to upgrade to.
+#
+# This breaks writes, not just a scan. The nightly dogfood suites went from green
+# to 39 EXECUTES findings per dataset overnight on an unchanged tree. Nor can the
+# code route around it: the failure is at call time rather than construction, so
+# the try/except in `get_embedding_function()` never sees it, and Chroma's own
+# default is the same class, so there is nothing to fall back to.
+#
+# Drop the cap as soon as chromadb ships a release built against the 1.x API, and
+# let the dogfood suites judge it.
+tokenizers>=0.13.2,<1.0
+
 # =========================
 # Strongly recommended at runtime (graceful fallback in code)
 # =========================
