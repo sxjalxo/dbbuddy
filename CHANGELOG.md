@@ -353,6 +353,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   defects, which its own later section contradicts.
 
 ### Security
+- **Critical: Vite dev-server RCE (GHSA-p4f5-76q4-ffq7).** `package-lock.json` pinned vite
+  8.3.5, inside the affected `>=8.3.0 <8.3.7` range — "network-exposed development server
+  permits remote code execution". Bumped to 8.4.4, which `package.json`'s existing
+  `^8.3.5` already allowed, so only the lockfile moved. The same pass cleared a moderate
+  `node-semver` ReDoS (GHSA-rfgr-cjwv-66j6). `npm audit` goes from 2 vulnerabilities to 0.
+
+  Found by the security-only Dependabot restored a week earlier, and independently by the
+  nightly `npm audit`, which had been failing since 2026-12-17.
 - **The version-floor policy was unenforced, and seven floors had drifted below a
   known-vulnerable release.** `requirements.txt` declares floors rather than pins, which
   is right, but the audit resolves those floors to the newest release and audits *that* —
