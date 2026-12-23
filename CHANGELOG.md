@@ -135,6 +135,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   says they are not, so a dismissal is a decision someone can re-check rather than a shrug.
 
 ### Changed
+- **Dependabot no longer opens pull requests.** Dependabot security updates are off in the
+  repository settings — that switch, not `open-pull-requests-limit`, is what stops them;
+  a limit of `0` governs version updates only, as #35 demonstrated by opening a vite bump
+  straight past limits that were already `0`. Version updates stay pinned to `0` in
+  `.github/dependabot.yml` as well, so they remain off independently of the setting.
+
+  **Dependabot alerts and the dependency graph stay on.** The alert is the useful half: it
+  costs no review time and it is what surfaced the critical vite advisory
+  (GHSA-p4f5-76q4-ffq7). The pull requests were the unwanted part — they duplicated gates
+  the project already has, since nightly `audit.yml` fails on a known vulnerability in
+  either tree and `pip-audit (version floors)` is a required check on every pull request.
+  #35 was precisely that duplicate and was closed unmerged in favour of #37.
+
+  New advisories now travel: alert or nightly audit goes red, a human reads it, then
+  `requirements.lock` / `package-lock.json` get refreshed deliberately with a CHANGELOG
+  entry.
 - **The `floors` job is now a required status check**, so a floor below a known-vulnerable
   release blocks the merge instead of surfacing in the next nightly run. A required check
   has to report on every pull request or it blocks merging forever, so `audit.yml` now also

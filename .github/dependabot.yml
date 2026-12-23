@@ -1,26 +1,40 @@
 version: 2
 
-# Security updates only.
+# Dependabot opens no pull requests on this repository. Alerts stay on.
 #
-# `open-pull-requests-limit: 0` is the documented way to say that: it disables
-# *version* updates for an ecosystem while leaving *security* updates — the ones
-# raised in response to a published advisory — untouched. Without an ecosystem
-# entry here Dependabot would still raise security PRs, but it would raise them
-# with default settings and no record of the intent; declaring each one keeps the
-# choice visible and reviewable.
+# Two separate switches, and it takes both to mean it:
 #
-# Version updates are deliberately off. They were on once and produced a backlog
-# of thirteen pull requests that nobody rebased, which is worse than nothing: a
-# queue that is never read trains you to ignore the one entry that matters. New
-# releases are picked up instead by refreshing `requirements.lock` and
-# `package-lock.json` on purpose, and by the nightly `audit.yml`, which fails on
-# a known vulnerability in either tree.
+# 1. Repository settings -> Dependabot security updates: OFF. This is the one
+#    that actually stops pull requests. `open-pull-requests-limit: 0` below does
+#    *not* — it governs version updates only, and a security update ignores it.
+#    That is not a guess: #35 opened a vite bump straight past these limits while
+#    every entry here was already set to 0.
+# 2. This file: every ecosystem pinned to 0, which keeps version updates off
+#    independently of that setting. If someone turns security updates back on,
+#    they get security pull requests and still no version-bump backlog.
 #
-# This file does not enable anything by itself. Dependabot alerts and Dependabot
-# security updates must also be on in the repository's own settings; both are.
+# Dependabot *alerts* are deliberately still on, as is the dependency graph. The
+# alert is the useful half — it costs nothing and it is what put the critical
+# vite advisory (GHSA-p4f5-76q4-ffq7) in front of us. It was the pull request,
+# not the alert, that was unwanted.
 #
-# To take version updates again, raise the limit on the relevant ecosystem and
-# add a `groups:` block, or Dependabot will open one pull request per package.
+# Why no pull requests. Version updates were on once and produced a backlog of
+# thirteen that nobody rebased, which is worse than nothing: a queue that is never
+# read trains you to ignore the one entry that matters. The security pull requests
+# then turned out to be redundant too — the nightly `audit.yml` fails on a known
+# vulnerability in either tree, `pip-audit (version floors)` is a required check
+# on every pull request, and both found the advisories here first or alongside.
+# A bot pull request that duplicates a check we already gate on is just review
+# load. #35 was exactly that: a duplicate of #37, closed unmerged.
+#
+# So the intended path for a new advisory is: alert or nightly audit goes red ->
+# a human reads it -> `requirements.lock` / `package-lock.json` refreshed on
+# purpose, with a CHANGELOG entry saying why.
+#
+# To take pull requests again, turn Dependabot security updates back on in
+# settings. For version updates, also raise the limit on the relevant ecosystem
+# and add a `groups:` block, or Dependabot will open one per package — which is
+# how the backlog of thirteen happened.
 updates:
   - package-ecosystem: pip
     # requirements.txt lives at the repository root.
